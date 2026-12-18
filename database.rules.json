@@ -1,0 +1,166 @@
+{
+  "rules": {
+    "private": {
+      "$u": {
+        ".read": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth.uid==$u)",
+        ".write": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth.uid==$u)",
+        "$dev": {
+          ".write": "auth!=null && auth.token.firebase.sign_in_provider=='anonymous' && root.child('links').child($u).child(auth.uid).child('device').val()==$dev"
+        }
+      }
+    },
+    "profiles": {
+      "$u": {
+        ".read": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth.uid==$u)",
+        ".write": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth.uid==$u)"
+      }
+    },
+    "clubs": {
+      "$g": {
+        ".read": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth!=null)",
+        ".write": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth!=null && !data.exists() && newData.child('owner').val()==auth.uid)",
+        ".validate": "newData.child('title').isString()"
+      }
+    },
+    "members": {
+      "$g": {
+        "$u": {
+          ".write": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth.uid==$u && root.child('clubs').child($g).exists())",
+          ".validate": "newData.val()==true"
+        }
+      }
+    },
+    "global": {
+      "$d": {
+        ".read": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth!=null)",
+        "$u": {
+          ".write": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth.uid==$u && (!newData.exists() || root.child('profiles').child($u).child('public').val()==true))",
+          ".validate": "newData.child('name').isString() && newData.child('seconds').isNumber() && newData.child('distraction').isNumber()"
+        }
+      }
+    },
+    "scores": {
+      "$g": {
+        "$d": {
+          ".read": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth!=null && root.child('members').child($g).child(auth.uid).exists())",
+          "$u": {
+            ".write": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth.uid==$u && root.child('members').child($g).child($u).exists())",
+            ".validate": "newData.child('name').isString() && newData.child('seconds').isNumber() && newData.child('distraction').isNumber()"
+          }
+        }
+      }
+    },
+    "details": {
+      "$g": {
+        "$u": {
+          ".read": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth!=null && root.child('members').child($g).child(auth.uid).exists() && root.child('profiles').child($u).child('groups').child($g).child('share').val()==true)",
+          ".write": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth.uid==$u && root.child('members').child($g).child($u).exists())"
+        }
+      }
+    },
+    "handles": {
+      "$h": {
+        ".read": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth!=null)",
+        ".write": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth!=null && ((!data.exists() && newData.val()==auth.uid && newData.parent().parent().child('identity').child(auth.uid).child('handle').val()==$h) || (data.val()==auth.uid && !newData.exists() && newData.parent().parent().child('identity').child(auth.uid).child('handle').val()!=$h)))"
+      }
+    },
+    "identity": {
+      "$u": {
+        ".read": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth.uid==$u)",
+        ".write": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth.uid==$u && newData.exists())",
+        ".validate": "newData.child('handle').isString() && newData.child('handle').val().matches(/^[a-z][a-z0-9_]{2,23}$/) && !newData.child('handle').val().beginsWith('player_') && newData.parent().parent().child('handles').child(newData.child('handle').val()).val()==$u && newData.child('c').val()==now && ((!data.exists() && newData.child('a').val()==0 && newData.child('b').val()==0) || (data.exists() && data.child('a').val()<=now-2592000000 && !newData.parent().parent().child('handles').child(data.child('handle').val()).exists() && newData.child('a').val()==data.child('b').val() && newData.child('b').val()==data.child('c').val()))"
+      }
+    },
+    "icons": {
+      "$u": {
+        ".read": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth.uid==$u)",
+        ".write": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth.uid==$u)"
+      }
+    },
+    "leaders": {
+      ".read": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth!=null)",
+      "$u": {
+        ".write": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth.uid==$u && (!newData.exists() || root.child('profiles').child($u).child('shareTopTen').val()==true))",
+        ".validate": "newData.child('name').isString() && newData.child('day').isString() && newData.child('seconds').isNumber() && newData.child('distraction').isNumber() && (root.child('identity').child($u).child('handle').val()==newData.child('name').val() || (!root.child('identity').child($u).exists() && newData.child('name').val()=='player_'+$u))",
+        "apps": {
+          "$i": {
+            ".validate": "$i.matches(/^[0-9]$/) && newData.child('app').isString() && newData.child('app').val().length<=200",
+            "app": {},
+            "icon": {
+              ".validate": "newData.isString() && newData.val().length<=16384"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "name": {},
+        "seconds": {},
+        "day": {},
+        "distraction": {},
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "people": {
+      "$u": {
+        ".read": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth!=null)",
+        ".write": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth.uid==$u)",
+        ".validate": "newData.val()==newData.parent().parent().child('identity').child($u).child('handle').val() || newData.val()=='player_'+$u"
+      }
+    },
+    "requests": {
+      "$u": {
+        ".read": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth.uid==$u)",
+        "$v": {
+          ".write": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth!=null && $u!=$v && (auth.uid==$u || auth.uid==$v) && newData.val()==newData.parent().parent().child($v).child($u).val() && (!newData.exists() || (!data.exists() && newData.val()==auth.uid && root.child('people').child($u).exists() && root.child('people').child($v).exists() && !root.child('friends').child($u).child($v).exists())))"
+        }
+      }
+    },
+    "friends": {
+      "$u": {
+        ".read": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth!=null && (auth.uid==$u || root.child('friends').child($u).child(auth.uid).val()==true))",
+        "$v": {
+          ".write": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth!=null && $u!=$v && (auth.uid==$u || auth.uid==$v) && newData.val()==newData.parent().parent().child($v).child($u).val() && (!newData.exists() || (newData.val()==true && root.child('requests').child($u).child($v).exists() && root.child('requests').child($u).child($v).val()!=auth.uid && !newData.parent().parent().parent().child('requests').child($u).child($v).exists())))"
+        }
+      }
+    },
+    "friendStats": {
+      "$u": {
+        ".read": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth!=null && (auth.uid==$u || root.child('friends').child($u).child(auth.uid).val()==true))",
+        ".write": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth.uid==$u)",
+        ".validate": "newData.child('day').isString() && newData.child('seconds').isNumber() && newData.child('distraction').isNumber()"
+      }
+    },
+    "live": {
+      "$u": {
+        ".read": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && (auth.uid==$u || root.child('friends').child($u).child(auth.uid).val()==true)",
+        "$dev": {
+          ".write": "(auth!=null && auth.token.firebase.sign_in_provider=='google.com' && auth.uid==$u) || (auth!=null && auth.token.firebase.sign_in_provider=='anonymous' && root.child('links').child($u).child(auth.uid).child('device').val()==$dev)",
+          ".validate": "newData.child('at').val()==now && newData.child('day').isString() && newData.child('slots').isString() && newData.child('slots').val().length<=500"
+        }
+      }
+    },
+    "links": {
+      "$u": {
+        ".read": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && auth.uid==$u",
+        "$d": {
+          ".read": "auth!=null && auth.token.firebase.sign_in_provider=='anonymous' && auth.uid==$d",
+          ".write": "(!newData.exists() && (auth!=null && auth.token.firebase.sign_in_provider=='google.com' && auth.uid==$u || (auth!=null && auth.token.firebase.sign_in_provider=='anonymous' && auth.uid==$d))) || (auth!=null && auth.token.firebase.sign_in_provider=='google.com' && auth.uid==$u && !data.exists() && newData.child('nonce').isString() && root.child('tickets').child($d).child(newData.child('nonce').val()).child('start').val()>now-120000 && !root.child('tickets').child($d).child(newData.child('nonce').val()).child('owner').exists() && root.child('tickets').child($d).child(newData.child('nonce').val()).child('device').val()==newData.child('device').val() && newData.parent().parent().parent().child('tickets').child($d).child(newData.child('nonce').val()).child('owner').val()==$u)"
+        }
+      }
+    },
+    "tickets": {
+      "$d": {
+        "$n": {
+          ".read": "(auth!=null && auth.token.firebase.sign_in_provider=='anonymous' && auth.uid==$d) || (auth!=null && auth.token.firebase.sign_in_provider=='google.com' && data.child('start').val()>now-120000 && !data.child('owner').exists())",
+          ".write": "auth!=null && auth.token.firebase.sign_in_provider=='anonymous' && auth.uid==$d && !data.exists() && $n.matches(/^[a-zA-Z0-9_-]{40}$/) && newData.child('start').val()==now && !newData.child('owner').exists() && newData.child('device').isString() && newData.child('device').val().matches(/^[A-Za-z0-9_-]{20}$/) && (newData.child('platform').val()=='macOS' || newData.child('platform').val()=='linux')",
+          "owner": {
+            ".write": "auth!=null && auth.token.firebase.sign_in_provider=='google.com' && !data.exists() && data.parent().child('start').val()>now-120000 && newData.val()==auth.uid && newData.parent().parent().parent().parent().child('links').child(auth.uid).child($d).child('nonce').val()==$n"
+          }
+        }
+      }
+    }
+  }
+}

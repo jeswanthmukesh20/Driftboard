@@ -1,0 +1,4 @@
+<plist version="1.0"><dict>
+<key>com.apple.developer.family-controls</key><true/>
+<key>com.apple.security.application-groups</key><array><string>group.dev.glassminute.driftboard</string></array>
+</dict></plist>

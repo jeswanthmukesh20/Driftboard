@@ -1,0 +1,4 @@
+<plist version="1.0"><dict><key>NSExtension</key><dict>
+<key>NSExtensionPointIdentifier</key><string>com.apple.deviceactivity.monitor-extension</string>
+<key>NSExtensionPrincipalClass</key><string>$(PRODUCT_MODULE_NAME).DailyMonitor</string>
+</dict></dict></plist>

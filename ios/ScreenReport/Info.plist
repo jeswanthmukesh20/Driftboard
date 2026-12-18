@@ -1,0 +1,5 @@
+<plist version="1.0"><dict>
+<key>NSExtension</key><dict>
+<key>NSExtensionPointIdentifier</key><string>com.apple.deviceactivityui.report-extension</string>
+</dict>
+</dict></plist>
