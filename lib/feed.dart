@@ -130,6 +130,20 @@ extension _Feed on _HomeState {
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (log.platform == 'android' && log.trackingIssue != null)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.info_outline, color: cyan),
+              title: Text(log.trackingIssue!),
+              subtitle: Text(
+                log.needsUsageAccess
+                    ? 'Tap to allow access, then return here to sync.'
+                    : 'Tap to retry.',
+              ),
+              onTap: () => log.needsUsageAccess
+                  ? Log.channel.invokeMethod('settings')
+                  : run(sync),
+            ),
           Row(
             children: [
               Expanded(

@@ -20,7 +20,7 @@ StartupWMClass=dev.glassminute.driftboard
 APP
 cat >"$root/DEBIAN/control" <<CONTROL
 Package: driftboard
-Version: 1.0.0-1
+Version: 1.0.1-1
 Architecture: amd64
 Maintainer: Driftboard <maintainer@driftboard.invalid>
 Section: utils
@@ -33,4 +33,4 @@ Description: Driftboard screen time and focus dashboard
  Foreground tracking requires an X11 session.
 CONTROL
 mkdir -p releases
-dpkg-deb -Zxz -z4 --root-owner-group --build "$root" releases/driftboard_1.0.0-1_amd64.deb
+dpkg-deb -Zxz -z4 --root-owner-group --build "$root" releases/driftboard_1.0.1-1_amd64.deb

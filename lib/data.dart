@@ -133,16 +133,19 @@ class Log {
   List<Span> rows = [];
   bool tracking = false, busy = false;
   String? trackingIssue;
+  bool needsUsageAccess = false;
   bool get supported => ['android', 'macOS', 'linux'].contains(platform);
   bool get enabled => supported && uid.isNotEmpty;
   Future<void> collect() async {
     trackingIssue = null;
+    needsUsageAccess = false;
     tracking = enabled;
     if (!tracking) return;
     try {
       await sample();
     } catch (e) {
       tracking = false;
+      needsUsageAccess = e is PlatformException && e.code == "permission";
       trackingIssue = e is PlatformException
           ? e.message
           : 'Foreground tracking is unavailable. Check device permissions.';
@@ -190,10 +193,20 @@ class Log {
           for (final v in jsonDecode(prefs.getString(key) ?? '[]'))
             Span.from(v),
         ];
-        final since = max(
-          prefs.getInt('cursor-$uid') ?? now - 31 * 86400000,
-          now - 31 * 86400000,
-        );
+        // Android can expose events late. Replay a short overlap and recover
+        // today's history if an earlier empty read advanced the cursor.
+        final cursor = prefs.getInt('cursor-$uid');
+        final t = date(now);
+        final midnight = DateTime(
+          t.year,
+          t.month,
+          t.day,
+        ).millisecondsSinceEpoch;
+        final earliest = now - 31 * 86400000;
+        final recent = rows.any((r) => r.end > midnight && r.seconds > 0);
+        final since = cursor == null
+            ? earliest
+            : max(earliest, min(cursor, recent ? now - 120000 : midnight));
         final list = await channel.invokeListMethod('read', since);
         final events = [
           for (final v in list!) Span(v[0], v[1], min<int>(now, v[2]), device),
@@ -208,7 +221,12 @@ class Log {
           ),
         );
         await save();
-        await prefs.setInt('cursor-$uid', now);
+        if (events.isNotEmpty || cursor != null) {
+          await prefs.setInt('cursor-$uid', now);
+        }
+        if (!rows.any((r) => r.end > midnight && r.seconds > 0)) {
+          trackingIssue = 'Android returned no foreground time today. Use another app for a minute, then return to retry.';
+        }
         for (final app in events.map((r) => r.app).toSet()) {
           await resolveIcon(app);
         }

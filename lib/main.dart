@@ -128,6 +128,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         state == AppLifecycleState.detached;
     heartbeat();
     if (state == AppLifecycleState.resumed &&
+        working &&
+        online &&
+        log.platform == 'android') {
+      retryOnResume = true;
+    }
+    if (state == AppLifecycleState.resumed &&
         !working &&
         (online || log.tracking)) {
       unawaited(run(sync));
@@ -137,7 +143,17 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   late Log log = widget.log;
   int tab = 4, offset = 0;
 
+  bool retryOnResume = false;
   bool working = false;
+  DateTime get nextSync => log.platform == 'android'
+      ? now.add(const Duration(minutes: 2))
+      : DateTime(now.year, now.month, now.day, now.hour + 1);
+
+  String get syncStatus => log.needsUsageAccess
+      ? 'Usage Access needed'
+      : log.trackingIssue != null
+      ? 'Tracking unavailable'
+      : 'Synced ${DateFormat.Hm().format(now)}';
   String scope = 'friends', status = 'Local only';
   Map scores = {};
   int incoming = 0, friendCount = 0;
@@ -220,7 +236,13 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         await run(sync);
         return;
       }
-      if (log.tracking && (log.platform != 'android' || t.tick % 6 == 0)) {
+      if (!working && online && log.platform == 'android' && t.tick % 6 == 0) {
+        await log.collect();
+        if (!mounted || working) return;
+        if (log.trackingIssue != null) {
+          setState(() => status = syncStatus);
+        }
+      } else if (log.tracking && log.platform != 'android') {
         try {
           await log.sample();
           unawaited(publishPanel(log));
@@ -230,7 +252,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           message('$e');
         }
       }
-      if (t.tick % 6 == 0 && !working) unawaited(sendPulse());
+      if (t.tick % 6 == 0 && !working && mounted) {
+        unawaited(sendPulse());
+        if (online && !log.cloud.paired && (tab == 1 || tab == 4)) {
+          await run(rank);
+        } else if (log.platform == 'android') {
+          setState(() {});
+        }
+      }
     });
   }
 
@@ -261,7 +290,13 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             : '$e',
       );
     } finally {
-      if (mounted) setState(() => working = false);
+      if (mounted) {
+        setState(() => working = false);
+        if (retryOnResume && online && !inBackground) {
+          retryOnResume = false;
+          unawaited(run(sync));
+        }
+      }
     }
   }
 
@@ -272,8 +307,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     unawaited(publishPanel(log));
     if (log.prefs.getString('activeAccount') == log.uid) await remember(log);
     if (online) {
-      due = DateTime(now.year, now.month, now.day, now.hour + 1);
-      status = 'Synced ${DateFormat.Hm().format(now)}';
+      due = nextSync;
+      status = syncStatus;
       if (log.cloud.paired) return;
       if (tab == 1 || tab == 4) await rank();
       await finishSignup();
@@ -295,6 +330,32 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       }
     }
     await offerSharing();
+    if (!mounted ||
+        !log.needsUsageAccess ||
+        log.prefs.getBool('usagePrompt') == true) {
+      return;
+    }
+    final open = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Connect Android screen time'),
+        content: const Text(
+          'Allow Usage Access for Driftboard to read foreground app history and sync your totals. Without it, this phone cannot update your friends’ rankings.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Later'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Open Usage Access'),
+          ),
+        ],
+      ),
+    );
+    await log.prefs.setBool('usagePrompt', true);
+    if (open == true) await Log.channel.invokeMethod('settings');
   }
 
   static const disclosure =
@@ -487,8 +548,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       log = next;
       scope = 'friends';
       scores = {};
-      status = 'Synced ${DateFormat.Hm().format(now)}';
-      due = DateTime(now.year, now.month, now.day, now.hour + 1);
+      status = syncStatus;
+      due = nextSync;
       offset = 0;
       tab = 4;
       allDevices = false;
@@ -1130,7 +1191,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                   const SizedBox(width: 8),
                   Expanded(
                     child: label(
-                      log.tracking
+                      log.tracking && log.trackingIssue == null
                           ? 'Foreground tracking active'
                           : log.trackingIssue ?? 'Checking access…',
                       14,

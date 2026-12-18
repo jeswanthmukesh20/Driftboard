@@ -49,8 +49,10 @@ class UsagePlugin : FlutterPlugin {
 
     private fun read(context: Context, since: Long): List<List<Any>> {
         val now = System.currentTimeMillis()
-        val events = context.getSystemService(UsageStatsManager::class.java)
-            .queryEvents(since - 86400000,now) ?: error("Unlock the device before syncing")
+        val manager = context.getSystemService(UsageStatsManager::class.java)
+        if (!context.getSystemService(android.os.UserManager::class.java).isUserUnlocked) {
+            error("Unlock the device before syncing")
+        }
         val rows = mutableListOf<List<Any>>()
         val labels = mutableMapOf<String,String>()
         val pm = context.packageManager
@@ -70,24 +72,36 @@ class UsagePlugin : FlutterPlugin {
             active = null
         }
         val event = Event()
-        while (events.hasNextEvent()) {
-            events.getNextEvent(event)
-            when (event.eventType) {
-                Event.ACTIVITY_RESUMED -> {
-                    close(event.timeStamp)
-                    val pkg = event.packageName
-                    if (interactive && pkg != null && pkg !in ignored) {
-                        active = pkg
-                        start = maxOf(since,event.timeStamp)
+        // Avoid a single month-sized result. Preserve foreground state across
+        // adjacent queries, including sessions that cross midnight.
+        var from = since - 86400000L
+        while (from < now) {
+            val until = minOf(now, from + 86400000L)
+            val events = manager.queryEvents(from, until)
+            from = until
+            if (events == null) {
+                if (until == now) error("Android usage history unavailable")
+                continue
+            }
+            while (events.hasNextEvent()) {
+                events.getNextEvent(event)
+                when (event.eventType) {
+                    Event.ACTIVITY_RESUMED -> {
+                        close(event.timeStamp)
+                        val pkg = event.packageName
+                        if (interactive && pkg != null && pkg !in ignored) {
+                            active = pkg
+                            start = maxOf(since,event.timeStamp)
+                        }
                     }
+                    Event.ACTIVITY_PAUSED ->
+                        if (active == event.packageName) close(event.timeStamp)
+                    Event.SCREEN_NON_INTERACTIVE, Event.KEYGUARD_SHOWN, Event.DEVICE_SHUTDOWN -> {
+                        close(event.timeStamp)
+                        interactive = false
+                    }
+                    Event.KEYGUARD_HIDDEN, Event.DEVICE_STARTUP, Event.SCREEN_INTERACTIVE -> interactive = true
                 }
-                Event.ACTIVITY_PAUSED, Event.ACTIVITY_STOPPED ->
-                    if (active == event.packageName) close(event.timeStamp)
-                Event.SCREEN_NON_INTERACTIVE, Event.KEYGUARD_SHOWN, Event.DEVICE_SHUTDOWN -> {
-                    close(event.timeStamp)
-                    interactive = false
-                }
-                Event.KEYGUARD_HIDDEN, Event.DEVICE_STARTUP, Event.SCREEN_INTERACTIVE -> interactive = true
             }
         }
         close(now)

@@ -9,7 +9,7 @@ Built with Flutter, Firebase Authentication and Realtime Database. **Bring your 
 | Platform | Release file | What to expect |
 | --- | --- | --- |
 | macOS | DMG | Drag Driftboard to Applications. This build is ad hoc signed and unnotarized. macOS may block it. |
-| Debian 12 amd64 | DEB | Run `sudo apt install ./driftboard_1.0.0-1_amd64.deb`. Foreground tracking needs X11 and a desktop keyring supports sign-in. |
+| Debian 12 amd64 | DEB | Run `sudo apt install ./driftboard_1.0.1-1_amd64.deb`. Foreground tracking needs X11 and a desktop keyring supports sign-in. |
 | Android | APK | Install the signed APK and grant Usage Access. The AAB is for Play distribution. |
 | iPhone | Unsigned IPA | Developer artifact only. Build from source with your Google callback scheme and Apple signing identity for a working installation. |
 
