@@ -26,7 +26,7 @@ Maintainer: Driftboard <maintainer@driftboard.invalid>
 Section: utils
 Priority: optional
 Installed-Size: $(du -sk "$root/opt" | cut -f1)
-Depends: libc6 (>= 2.36), libstdc++6, libgcc-s1, libgtk-3-0 (>= 3.24), libglib2.0-0, libsecret-1-0, libepoxy0, libgl1, libegl1, libx11-6, xdotool, x11-utils, xprintidle, xdg-utils
+Depends: libc6 (>= 2.34), libstdc++6, libgcc-s1, libgtk-3-0 (>= 3.24), libglib2.0-0, libsecret-1-0, libepoxy0, libgl1, libegl1, libx11-6, xdotool, x11-utils, xprintidle, xdg-utils
 Recommends: gnome-keyring
 Description: Driftboard screen time and focus dashboard
  View activity, set daily goals and compare progress with friends.
