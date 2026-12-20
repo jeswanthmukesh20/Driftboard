@@ -44,7 +44,9 @@ android {
     }
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName("release").let {
+                if (passwordFile.isFile) it else signingConfigs.getByName("debug")
+            }
         }
     }
 }

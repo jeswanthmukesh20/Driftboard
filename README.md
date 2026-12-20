@@ -46,6 +46,14 @@ GOOGLE_SERVER_CLIENT = YOUR_WEB_CLIENT_ID
 GOOGLE_REVERSE_CLIENT = YOUR_REVERSED_IOS_CLIENT_ID
 ```
 
+## GitHub Actions releases
+
+GitHub Actions runs `flutter analyze` for pull requests and pushes to `main`. Push a version tag such as `v1.0.2` to build Android APK/AAB, an Ubuntu 22.04 compatible amd64 DEB, a macOS DMG and an unsigned iOS developer IPA. GitHub publishes the packages and SHA256SUMS as a Release. You can also start the release workflow manually and enter a version. Public repositories receive free standard GitHub Actions minutes.
+
+Android release builds use a temporary signing key when no signing secrets are configured. That keeps the APK installable for evaluation, while updates signed by a new temporary key cannot replace an earlier install. For ongoing distribution, add repository Actions secrets `ANDROID_KEYSTORE_BASE64` (the Base64 encoded PKCS#12 keystore) and `ANDROID_KEYSTORE_PASSWORD` (the keystore password) using the same alias and key as prior releases. Keep that key backed up. The iOS IPA is unsigned and uses placeholder Google callback values. macOS is ad hoc signed and unnotarized. These artifacts are not store-ready releases.
+
+To create a release after merging changes, update the version in `pubspec.yaml`, push the matching `vX.Y.Z` tag, then review the build in the repository Actions tab. A failed platform build prevents the release job from publishing partial assets.
+
 ## Privacy and tracking
 
 Android reads available usage history. Desktop tracking samples the active window while Driftboard runs. iPhone Shortcuts require separate open and close automations for each selected app and sync daily totals. They cannot recover earlier iPhone activity. Background refresh timing depends on the OS.

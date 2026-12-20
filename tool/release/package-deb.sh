@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 bundle=${1:?Pass the Linux release bundle directory}
+version=${2:-1.0.1}
 root=$(mktemp -d)
 chmod 755 "$root"
 mkdir -p "$root"/{DEBIAN,opt/driftboard,usr/bin,usr/share/applications,usr/share/pixmaps}
@@ -20,7 +21,7 @@ StartupWMClass=dev.glassminute.driftboard
 APP
 cat >"$root/DEBIAN/control" <<CONTROL
 Package: driftboard
-Version: 1.0.1-1
+Version: ${version}-1
 Architecture: amd64
 Maintainer: Driftboard <maintainer@driftboard.invalid>
 Section: utils
@@ -33,4 +34,4 @@ Description: Driftboard screen time and focus dashboard
  Foreground tracking requires an X11 session.
 CONTROL
 mkdir -p releases
-dpkg-deb -Zxz -z4 --root-owner-group --build "$root" releases/driftboard_1.0.1-1_amd64.deb
+dpkg-deb -Zxz -z4 --root-owner-group --build "$root" "releases/driftboard_${version}-1_amd64.deb"
